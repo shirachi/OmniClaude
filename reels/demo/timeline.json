@@ -1,0 +1,32 @@
+{
+ "fps": 30, "w": 1080, "h": 1920, "bpm": 120, "beat_frames": 15, "frames": 180,
+ "shots": [
+  { "id": "s1", "start": 0, "end": 60, "beat": "b1", "layers": ["bg", "mid", "fg"], "changes": [0, 10, 30],
+    "camera": { "keys": [{ "f": 0, "x": 0, "y": 0, "zoom": 1, "rot": 0, "ease": "outCubic" }], "moves": [{ "preset": "push_in", "f0": 0, "f1": 60, "amount": 0.08 }] } },
+  { "id": "s2", "start": 60, "end": 120, "beat": "b2", "layers": ["bg", "mid", "fg"], "changes": [0, 25],
+    "in": { "type": "match_zoom", "carrier": "the glowing spark", "frames": 12, "event": "e4", "anchor": [540, 800] },
+    "camera": { "keys": [{ "f": 0, "x": 0, "y": 0, "zoom": 1, "rot": 0, "ease": "outCubic" }], "moves": [{ "preset": "push_in", "f0": 0, "f1": 60, "amount": 0.06 }] } },
+  { "id": "s3", "start": 120, "end": 180, "beat": "b3", "layers": ["bg", "mid", "fg"], "changes": [0, 20], "echo": true,
+    "in": { "type": "ink_bloom", "carrier": "the star becomes the sun", "frames": 18, "event": "e6", "anchor": [540, 800] },
+    "camera": { "keys": [{ "f": 0, "x": 0, "y": 0, "zoom": 1, "rot": 0, "ease": "outCubic" }], "moves": [{ "preset": "push_in", "f0": 0, "f1": 60, "amount": 0.06 }] } }
+ ],
+ "events": [
+  { "id": "e1", "frame": 10, "kind": "pop", "shot": "s1", "intensity": 0.7, "visual": "the spark appears" },
+  { "id": "e2", "frame": 50, "kind": "whoosh", "shot": "s1", "intensity": 0.7, "visual": "the spark swells toward the camera" },
+  { "id": "e3", "frame": 57, "kind": "vacuum", "shot": "s1", "frames": 3, "intensity": 0.5, "visual": "a breath before the hit" },
+  { "id": "e4", "frame": 60, "kind": "impact", "shot": "s2", "intensity": 0.8, "visual": "the spark bursts into the next scene" },
+  { "id": "e5", "frame": 85, "kind": "chime", "shot": "s2", "intensity": 0.6, "visual": "the circle becomes a star" },
+  { "id": "e6", "frame": 120, "kind": "swell", "shot": "s3", "intensity": 0.6, "visual": "the star opens into a sunrise" },
+  { "id": "e7", "frame": 140, "kind": "tick", "shot": "s3", "intensity": 0.5, "visual": "the small figure looks up" }
+ ],
+ "captions": [
+  { "start": 10, "end": 58, "text": "Start with one idea", "highlight": ["idea"] },
+  { "start": 66, "end": 116, "text": "Shape it in code", "highlight": ["code"] },
+  { "start": 130, "end": 180, "text": "Watch it come alive", "highlight": ["alive"] }
+ ],
+ "keyframes": [
+  { "f": 30, "note": "One spark in the dark" },
+  { "f": 100, "note": "Circle has become a star" },
+  { "f": 165, "note": "Sunrise over the hills" }
+ ]
+}

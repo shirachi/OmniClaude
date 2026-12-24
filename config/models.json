@@ -1,0 +1,25 @@
+{
+  "note": "Used by tools/set-models.mjs to rewrite the model: line in .claude/agents/*.md. 'lite' is the default for Claude Pro; 'quality' spends more Opus. Edit freely. sound-composer may be trialled on haiku for supplied-music reels (mapping work); measure on a benchmark before adopting.",
+  "lite": {
+    "screenwriter": "opus",
+    "art-director": "sonnet",
+    "storyboard": "opus",
+    "animation-engineer": "sonnet",
+    "vfx-lighting": "sonnet",
+    "sound-composer": "sonnet",
+    "editor": "sonnet",
+    "qa": "sonnet",
+    "cinematographer": "sonnet"
+  },
+  "quality": {
+    "screenwriter": "opus",
+    "art-director": "sonnet",
+    "storyboard": "opus",
+    "animation-engineer": "opus",
+    "vfx-lighting": "sonnet",
+    "sound-composer": "sonnet",
+    "editor": "sonnet",
+    "qa": "sonnet",
+    "cinematographer": "sonnet"
+  }
+}

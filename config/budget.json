@@ -1,0 +1,19 @@
+{
+  "note": "Retuned 2026-11-15 from two measured reels (samson 1.06M: S4 674k; moment-vs-eternity 0.99M: S7 457k, 5 QA passes). Target per reel 650k.",
+  "reel_soft_tokens": 800000,
+  "reel_hard_tokens": 1200000,
+  "per_stage_soft": {
+    "S1": 40000,
+    "S2": 70000,
+    "S3": 60000,
+    "S3b": 40000,
+    "S4": 300000,
+    "S5": 10000,
+    "S6": 80000,
+    "S7": 120000,
+    "S8": 20000
+  },
+  "max_revision_loops": 1,
+  "max_images_per_qa_pass": 8,
+  "max_qa_scored_passes": 2
+}

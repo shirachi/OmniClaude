@@ -1,0 +1,178 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Town viewer: heavens-declare</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0a0d14; overflow: hidden; font: 13px/1.4 system-ui, Segoe UI, sans-serif; color: #eef; }
+  canvas { display: block; width: 100vw !important; height: 100vh !important; cursor: grab; touch-action: none; }
+  canvas.pix { image-rendering: pixelated; }
+  #bar { position: fixed; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: calc(100vw - 20px); }
+  button, label.chk { background: rgba(20, 24, 34, .82); color: #eef; border: 1px solid #56607a; border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; user-select: none; }
+  button:hover { background: #2c3550; }
+  #reload { border-color: #e0b060; }
+  #help, #pos { position: fixed; left: 10px; background: rgba(20, 24, 34, .72); border-radius: 6px; padding: 6px 10px; pointer-events: none; }
+  #help { bottom: 10px; right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: fit-content; max-width: calc(100vw - 40px); } #pos { bottom: 44px; font-family: Consolas, monospace; font-size: 12px; }
+  #msg { position: fixed; right: 10px; top: 84px; max-width: 46vw; max-height: 60vh; overflow: auto; background: rgba(60, 14, 14, .92); border: 1px solid #c66; border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; display: none; }
+  #busy { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; pointer-events: none; }
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="bar">
+  <button id="reload" title="Load the town files again (after the town was changed)">Reload town</button>
+  <button id="reset" title="Back to the starting view">Reset view</button>
+  <button data-view="overview">Whole town</button>
+  <button data-view="street">Coffee shop street</button>
+  <button data-view="park">Park</button>
+  <button data-view="room">Room</button>
+  <label class="chk"><input type="checkbox" id="auto"> Reload by itself when the town changes</label>
+  <label class="chk"><input type="checkbox" id="pix"> Reel pixel look</label>
+  <label class="chk"><input type="checkbox" id="run" checked> Cars moving</label>
+</div>
+<div id="pos"></div>
+<div id="help">Drag: look around &nbsp;|&nbsp; Scroll: zoom &nbsp;|&nbsp; W A S D or arrows: move &nbsp;|&nbsp; Q / E: down / up &nbsp;|&nbsp; Right-drag: slide &nbsp;|&nbsp; Shift: faster</div>
+<div id="msg"></div>
+<div id="busy">Building the town…</div>
+<script type="module">
+// The viewer builds the town exactly as the reel shot does (reels/heavens-declare/scenes3d/s01.js): the same Studio (S) from the
+// plate renderer's kit, the same S.look() line, createScale() and _town.js build(). Only the camera is ours.
+const Q = new URLSearchParams(location.search);
+const DIR = '/' + (Q.get('dir') || 'reels/heavens-declare/scenes3d').replace(/^\/+|\/+$/g, '');
+const $ = (id) => document.getElementById(id);
+const notes = [];
+function note(s) { s = String(s); if (notes.includes(s) || notes.length > 40) return; notes.push(s); $('msg').style.display = 'block'; $('msg').textContent = notes.join('\n\n'); }
+window.__notes = notes;
+addEventListener('error', (e) => note('ERROR: ' + (e.message || e.error) + (e.filename ? `\n  ${e.filename.replace(location.origin, '')}:${e.lineno}` : '')));
+addEventListener('unhandledrejection', (e) => note('ERROR: ' + (e.reason?.stack || e.reason)));
+for (const k of ['warn', 'error']) { const o = console[k].bind(console); console[k] = (...a) => { o(...a); note(k.toUpperCase() + ': ' + a.map((x) => x?.stack || x).join(' ')); }; }
+
+// ---------------- view (orbit around a target point; town coordinates in metres, +y up) ----------------
+const D2R = Math.PI / 180;
+const VIEWS = {
+  overview: { target: [-10, 0, -30], yaw: 230, pitch: 32, dist: 430 },
+  street: { target: [20.5, 0.4, -3.5], yaw: -58, pitch: 4, dist: 7 },      // standing on the sidewalk by the coffee-shop patio (x 22-24, z -5.9)
+  park: { target: [-25, 0, -44], yaw: 215, pitch: 22, dist: 90 },
+  room: { target: [0, 0, 0], yaw: 50, pitch: 12, dist: 3 },
+};
+const KEY = 'townViewer.view';
+let V = { ...VIEWS.overview, target: [...VIEWS.overview.target] };
+try { const s = JSON.parse(sessionStorage.getItem(KEY)); if (s && s.target?.length === 3 && [s.yaw, s.pitch, s.dist, ...s.target].every(Number.isFinite)) V = s; } catch {}
+const setView = (name) => { V = { ...VIEWS[name], target: [...VIEWS[name].target] }; };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function camOf() {
+  V.pitch = clamp(V.pitch, -20, 89); V.dist = clamp(V.dist, 0.5, 480); V.target[1] = clamp(V.target[1], -0.9, 300);
+  { const h = Math.hypot(V.target[0], V.target[2]); if (h > 450) { V.target[0] *= 450 / h; V.target[2] *= 450 / h; } }   // stay within ~1 km of the town centre: beyond it the reel swaps real shadows for painted ones and adds cloud
+  const p = V.pitch * D2R, y = V.yaw * D2R, d = [Math.cos(p) * Math.cos(y), Math.sin(p), Math.cos(p) * Math.sin(y)];
+  const pos = V.target.map((v, i) => v + d[i] * V.dist); pos[1] = Math.max(pos[1], -0.7);                            // never under the ground (floor y = -1)
+  return { pos, look: V.target };
+}
+const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function record(t, pos, look, fov) {   // the camera record the town expects (same fields as _traj.js cam())
+  const fwd = norm([look[0] - pos[0], look[1] - pos[1], look[2] - pos[2]]), right = norm(cross(fwd, [0, 1, 0])), up = cross(right, fwd), r = Math.max(2.5, Math.hypot(...pos));
+  return { t, r, L: Math.log10(r), rate: 0, az: 0, el: 0, fov, pitch: 0, heading: 0, pos, target: look, right, up, fwd };
+}
+
+// ---------------- buttons ----------------
+const saveView = () => sessionStorage.setItem(KEY, JSON.stringify(V));
+const reload = () => { saveView(); location.reload(); };
+$('reload').onclick = reload;
+$('reset').onclick = () => setView('overview');
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => setView(b.dataset.view);
+for (const id of ['auto', 'pix', 'run']) { const el = $(id), k = 'townViewer.' + id, s = localStorage.getItem(k); if (s != null) el.checked = s === '1'; el.addEventListener('change', () => { localStorage.setItem(k, el.checked ? '1' : '0'); if (id === 'pix') reload(); }); }
+if (localStorage.getItem('townViewer.auto') == null) $('auto').checked = true;
+addEventListener('beforeunload', saveView);
+let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(reload, 400); });   // the renderer bakes in its size: rebuild
+
+// reload by itself: the server reports the newest change time of the town files
+let stamp0 = null, pending = null;
+setInterval(async () => {
+  if (!$('auto').checked || document.hidden) return;
+  try {
+    const { stamp } = await (await fetch('/__stamp?dir=' + encodeURIComponent(DIR.slice(1)), { cache: 'no-store' })).json();
+    if (stamp0 == null) { stamp0 = stamp; return; }
+    if (stamp !== stamp0) { if (pending === stamp) reload(); else pending = stamp; }   // wait until the files stop changing for one check
+  } catch {}
+}, 1500);
+
+// ---------------- mouse and keys ----------------
+const keys = new Set();
+addEventListener('keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey) return; keys.add(e.code); if (/^Arrow|^Space/.test(e.code)) e.preventDefault(); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+function moveTarget(dRight, dFwd, dUp) {
+  const y = V.yaw * D2R, f = [-Math.cos(y), -Math.sin(y)], r = [-f[1], f[0]];   // ground-plane forward (camera toward target) and right
+  V.target[0] += f[0] * dFwd + r[0] * dRight; V.target[2] += f[1] * dFwd + r[1] * dRight; V.target[1] += dUp;
+}
+function bindMouse(cv) {
+  let drag = null;
+  cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, pan: e.button !== 0 || e.shiftKey }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointerup', () => { drag = null; cv.style.cursor = 'grab'; });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.pan) { const k = (V.dist * 1.15) / innerHeight; moveTarget(-dx * k, 0, dy * k); }
+    else { V.yaw += dx * 0.3; V.pitch += dy * 0.3; }
+  });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); V.dist *= Math.exp(clamp(e.deltaY, -300, 300) * 0.0012); }, { passive: false });
+}
+function moveKeys(dt) {
+  const k = (c) => keys.has(c), fw = (k('KeyW') || k('ArrowUp') ? 1 : 0) - (k('KeyS') || k('ArrowDown') ? 1 : 0), rt = (k('KeyD') || k('ArrowRight') ? 1 : 0) - (k('KeyA') || k('ArrowLeft') ? 1 : 0), up = (k('KeyE') ? 1 : 0) - (k('KeyQ') ? 1 : 0);
+  if (!fw && !rt && !up) return;
+  const sp = Math.max(4, V.dist * 0.7) * (k('ShiftLeft') || k('ShiftRight') ? 3 : 1) * dt;
+  moveTarget(rt * sp, fw * sp, up * sp * 0.6);
+}
+
+// ---------------- build ----------------
+let frameFn = null;
+async function build() {
+  while (innerWidth < 50 || innerHeight < 50) await new Promise((ok) => setTimeout(ok, 200));   // tab not shown yet: wait for a real window size
+  const PIX = $('pix').checked;
+  const style = await fetch('/reels/heavens-declare/bible/style3d.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const px = PIX ? Math.max(2, Math.round(innerHeight / 960)) : 1;                       // reel plates are 540x960; "pixel look" shows about the same pixel size
+  const W = Math.max(2, Math.round(innerWidth / px)), H = Math.max(2, Math.round(innerHeight / px)), FOV = style.fov ?? 60;
+  const { Studio } = await import('/engine3d/runtime/kit.js');
+  const load = (f) => import(`${DIR}/${f}.js`).catch((e) => { throw new Error(`the file ${DIR.slice(1)}/${f}.js has a mistake in it and cannot be read:\n${e.stack || e}`); });   // one at a time, so the red box names the broken file
+  const TR = await load('_traj'); await load('_city_architecture'); await load('_city');
+  const { createScale } = await load('_scale'), TOWN = await load('_town');
+  const S = new Studio({ W, H, fps: 30, shot: {}, style, pixel: style.pixel || 2 });     // truthy pixel = the no-MSAA path the reel renders with
+  const cv = S.renderer.domElement; if (PIX) cv.classList.add('pix'); bindMouse(cv);
+  const THREE = S.THREE;
+  // same look line as s01.js setup()
+  S.look('space', { sunElev: TR.SUN_EL, sunAz: 90 - TR.SUN_AZ, sun: '#fff1d6', sunI: 2.4, hemiSky: '#aab4c8', hemiGround: '#3a3f4a', hemiI: 2.2, fog: null, bloom: [0, 0.1, 1], exposure: 1, grade: { vignette: 0, dither: 0, sat: 1, contrast: 1, pixel_grain: 0, lift: '#000000', gain: '#ffffff' } });
+  S.sunDir.set(...TR.SUN_DIR); S.focus([0, 0, 0]);
+  const SC = createScale(S);
+  const town = (await TOWN.build(S, SC, TR)) ?? {};
+  await S.whenReady();
+  const m4 = new THREE.Matrix4(), v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  let f = 0;
+  frameFn = (t) => {
+    const { pos, look } = camOf();
+    S.beginFrame(t, f++);
+    const c = SC.frame(t);                                   // returns the record object the render pass reads: overwrite it with our camera
+    Object.assign(c, record(t, pos, look, FOV));
+    S.camera.fov = FOV; S.camera.quaternion.setFromRotationMatrix(m4.makeBasis(v3(c.right), v3(c.up), v3(c.fwd).negate()));
+    for (const l of SC.layers) l.alpha = l.group.children.length ? SC.layerAlpha(l.def, c) : 0;
+    S.focus(look);
+    if (town.update) town.update(c);
+    S.endFrame(t);
+    return { pos, look, tris: S.renderer.info.render.triangles };
+  };
+  window.__viewer = { S, SC, TR, town, get view() { return V; } };
+  return TR;
+}
+
+const fmt = (a) => a.map((v) => v.toFixed(1)).join(', ');
+build().then((TR) => {
+  $('busy').remove();
+  let last = performance.now(), t = 0, shown = 0, failed = false;
+  const loop = (now) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (failed) return;
+    moveKeys(dt); if ($('run').checked) t = (t + dt) % TR.T;
+    try {
+      const o = frameFn(t);
+      if (now - shown > 200) { shown = now; $('pos').textContent = `you are at  x ${o.pos[0].toFixed(1)}  y ${o.pos[1].toFixed(1)}  z ${o.pos[2].toFixed(1)}   looking at  ${fmt(o.look)}   (metres)`; }
+    } catch (e) { failed = true; note('ERROR while drawing: ' + (e.stack || e)); }
+  };
+  requestAnimationFrame(loop);
+}).catch((e) => { $('busy').textContent = 'The town did not load. See the red box, fix the file, then press "Reload town".'; note('ERROR while building the town: ' + (e.stack || e)); });
+</script>
+</body></html>

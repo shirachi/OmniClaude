@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>OC3D</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import { Studio } from './kit.js';
+let S = null, mod = null, state = null;
+window.OC3D = {
+  ready: true,
+  async load(cfg) {
+    if (S) S.dispose();
+    S = new Studio(cfg);
+    mod = await import(cfg.scene + '?v=' + Date.now());
+    state = await mod.setup(S, cfg.shot);
+    await S.whenReady();
+    return S.info();
+  },
+  frame(f, fmt = 'jpeg') {
+    const t = f / S.fps;
+    S.beginFrame(t, f);
+    if (mod.update) mod.update(S, t, state, f);
+    S.endFrame(t);
+    return fmt === 'png' ? S.renderer.domElement.toDataURL('image/png') : S.renderer.domElement.toDataURL('image/jpeg', 0.93);
+  },
+};
+</script>
+</body></html>

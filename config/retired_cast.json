@@ -1,0 +1,17 @@
+{
+ "note": "Characters the user retired. tools/chibi-bake.mjs refuses them in every reel not listed under allow (reels made before the date, kept re-renderable). Never add a new reel to allow.",
+ "scholar": {
+  "since": "2026-12-17",
+  "why": "user: no more scholar character for reels made starting today",
+  "allow": [
+   "bishop-bought-bibles",
+   "bridge-not-fence",
+   "eyes-on-the-post",
+   "jesus-wept",
+   "peter-breakfast",
+   "saw-twice",
+   "teacher-at-night",
+   "two-words-jesus"
+  ]
+ }
+}

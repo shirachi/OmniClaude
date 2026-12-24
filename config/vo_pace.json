@@ -1,0 +1,8 @@
+{
+ "_note": "User rule 2026-12-14 (replaces 2026-12-13): speed every TTS take up by exactly 10% after generation (tools/vo-speed.mjs, atempo 1.10, pitch kept). No pace re-takes and no wpm in the TTS direction. target_wpm is report-only.",
+ "speed": 1.1,
+ "target_wpm": null,
+ "tolerance": null,
+ "direction": "",
+ "model": "gemini-3.8-flash-tts"
+}

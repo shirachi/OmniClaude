@@ -1,0 +1,9 @@
+{
+ "e1": { "recipe": "pop", "gain_db": -12 },
+ "e2": { "recipe": "whoosh", "gain_db": -14 },
+ "e3": { "recipe": "vacuum", "frames": 3 },
+ "e4": { "recipe": "impact", "gain_db": -13 },
+ "e5": { "recipe": "chime", "gain_db": -13 },
+ "e6": { "recipe": "swell", "gain_db": -15 },
+ "e7": { "recipe": "tick", "gain_db": -15 }
+}

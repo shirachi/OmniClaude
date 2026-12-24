@@ -1,0 +1,19 @@
+{
+  "name": "omniclaude",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An AI agent pipeline that turns a topic into a finished vertical video",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "demo": "node tools/finish.mjs demo",
+    "demo:final": "node tools/finish.mjs demo --final"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.1.1",
+    "puppeteer-core": "^23.11.1",
+    "three": "^0.170.0"
+  }
+}

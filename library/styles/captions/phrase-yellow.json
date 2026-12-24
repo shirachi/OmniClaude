@@ -1,0 +1,39 @@
+{
+ "name": "phrase-yellow",
+ "approved": "2026-11-30 by the user on love-is-patient (final export); size 58, one-line English, a Thai line, English 40 px lower, Thai 5 px gap and multi-line only for the title and last caption changed by the user 2026-12-02",
+ "rules": [
+  "English: 3-6 words on screen at a time, changed on the voice (node tools/captions-words.mjs <slug> --words 3-6, the default), always ONE line. captions-words fits each phrase to the measured width; the renderer never wraps it (caption.single_line). Only the title caption (`title`) and the last caption (`endcard`, or `multiline` on the final caption) may use 2+ lines, and only when the script has them; `multiline` on any other caption is ignored",
+  "exactly one key word per caption in yellow (caption.highlight colour), picked from audio/vo_plan.json highlight, else the strongest word",
+  "Outfit Bold, white fill, black outline, soft drop shadow, no plate, centred at y 1280 of 1920 (1240 + 40 on 2026-12-02), never moves. A multi-line caption keeps its first line at y 1280 and grows downward",
+  "English size 58 at 1080 wide (user history: 100 -> 75 -> 68 -> 58 on 2026-12-02); do not enlarge it again without asking",
+  "Thai: size 52, ONE line under the English (caption.thai), white fill with the same black outline and soft shadow, no highlight. Elevation (user, 2026-12-02): the highest point of the Thai line (tallest stacked mark, outline included) is thai.gap = 5 px below the lowest point of the English line (lowest descender, outline included); both are font-wide reference extents, so every one-line Thai caption sits at the same height. Thai comes from the user; if it is not supplied the Director translates the English per caption into audio/captions_th.json. Outfit has no Thai glyphs, so Thai uses an installed Thai face (Leelawadee UI, else Tahoma)",
+  "sizes are in 1080x1920 units: the 540x960 preview draws the same block at half scale, so preview and final match"
+ ],
+ "caption": {
+  "y": 1280,
+  "size": 58,
+  "weight": 700,
+  "font": "Outfit",
+  "color": "#FFFFFF",
+  "highlight": "#F7C548",
+  "plate": false,
+  "stroke": 12,
+  "stroke_color": "#000000",
+  "shadow": { "color": "rgba(0,0,0,0.6)", "blur": 8, "dy": 4 },
+  "reveal": "none",
+  "max_width": 960,
+  "single_line": true,
+  "multiline_max_width": 860,
+  "thai": {
+   "font": "Leelawadee UI",
+   "weight": 700,
+   "size": 52,
+   "gap": 5,
+   "line_height": 1.05,
+   "color": "#FFFFFF",
+   "stroke": 11,
+   "stroke_color": "#000000",
+   "shadow": { "color": "rgba(0,0,0,0.6)", "blur": 7, "dy": 4 }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "palette": { "bg": "#14122B", "bg2": "#2B2357", "accent": "#FFC531", "glow": "#FFE8A3", "text": "#FFFFFF", "far": "#E8606A", "mid": "#B5446E", "near": "#6B2D5C", "sky": "#FFB86B" },
+ "type": { "display": { "family": "Outfit" }, "body": { "family": "Outfit" } },
+ "caption": { "size": 84, "y": 1400, "color": "#FFFFFF", "highlight": "#FFC531", "plate": true, "plate_color": "#14122B" },
+ "safe": { "left": 90, "right": 90, "top": 220, "bottom": 380 },
+ "depth": { "sway": 0.002, "parallax": { "bg": 0.3, "mid": 0.7, "fg": 1.1 } }
+}

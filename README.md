@@ -4,7 +4,9 @@ An AI animation studio that turns a topic into a finished vertical video. A dire
 
 ![Clips from three finished reels: a stable in Bethlehem, a man beside a pool, and a frightened king](docs/media/reels.gif)
 
-**[Watch a full reel with sound](docs/media/no-innkeeper.mp4)** (55 seconds, 8 MB). I have made more than 20 finished reels with this pipeline.
+I have made more than 20 finished reels with this pipeline. Here is a full one, 55 seconds with sound:
+
+https://github.com/user-attachments/assets/79033150-0e40-4131-9a06-8a35a9888cee
 
 No video model generates the footage. The agents write scenes, camera moves and acting as code and data, so every frame can be inspected, corrected and rendered again exactly the same way.
 
